@@ -737,8 +737,8 @@
         .name-bar {
             background-color: var(--light-blue);
             width: 100%;
-            padding: 6px 10px;
-            margin-bottom: 5px;
+            padding: 5px 10px;
+            margin-bottom: 4px;
             display: flex;
             align-items: center;
         }
@@ -756,16 +756,30 @@
         }
 
         .details {
-            font-size: 16.5px;
-            line-height: 1.45;
+            font-size: 16px;
+            line-height: 1.32;
             overflow-wrap: break-word;
         }
 
         .details p {
-            margin-bottom: 3px;
+            margin-bottom: 2px;
             display: flex;
             align-items: baseline;
             gap: 5px;
+        }
+
+        .id-card.no-validity .name-bar {
+            padding: 6px 10px;
+            margin-bottom: 8px;
+        }
+
+        .id-card.no-validity .details {
+            font-size: 16.5px;
+            line-height: 1.55;
+        }
+
+        .id-card.no-validity .details p {
+            margin-bottom: 4px;
         }
 
         .details p:last-child {
@@ -790,6 +804,20 @@
             align-items: flex-end;
             margin-top: auto;
             flex-shrink: 0;
+        }
+
+        .front .footer {
+            margin-top: -40px;
+        }
+
+        /* keeps both ID numbers where they were before the footer moved up */
+        .front .id-block {
+            margin-bottom: 76px;
+        }
+
+        /* leaves a gap between Emp Type and the bottom ID number */
+        .front .id-no-bottom {
+            top: calc(50% + 20px);
         }
 
         .signature-box {
@@ -1051,6 +1079,11 @@
                 <div class="field-group">
                     <label>Date of Issue</label>
                     <input type="text" id="issueDate" value="" placeholder="DD.MM.YYYY">
+                    <label style="display:flex;align-items:center;gap:6px;margin-top:8px;cursor:pointer;">
+                        <input type="checkbox" id="showValidUpto" checked>
+                        Valid Upto (show on card)
+                    </label>
+                    <input type="text" id="validUpto" value="" placeholder="DD.MM.YYYY">
                 </div>
             </div>
 
@@ -1098,10 +1131,12 @@
                         <option>CONTRACTUAL</option>
                         <option>DEPUTATION</option>
                         <option>TENURE</option>
+                        <option>ADHOC</option>
                         <option>TEMPORARY</option>
                         <option>VISITING</option>
                         <option>CONSULTANT</option>
                         <option>DAILY WAGE</option>
+
                     </select>
                 </div>
                 <div class="field-group">
@@ -1246,6 +1281,8 @@
                                         style="width:auto;font-weight:normal;"></span></p>
                                 <p><span>Date of Issue:</span> <span id="outIssueDate"
                                         style="width:auto;font-weight:normal;"></span></p>
+                                <p id="validUptoRow"><span>Valid Upto:</span> <span id="outValidUpto"
+                                        style="width:auto;font-weight:normal;color:var(--card-red);"></span></p>
                                 <p><span>Emp Type:</span> <span id="outEmpType"
                                         style="width:auto;font-weight:bold;color:var(--card-red);"></span></p>
                             </div>
@@ -1367,6 +1404,7 @@
             el('outDesignation').textContent = el('designation').value;
             el('outDepartment').textContent = el('department').value;
             el('outIssueDate').textContent = el('issueDate').value;
+            el('outValidUpto').textContent = el('validUpto').value;
             el('outEmpType').textContent = el('empType').value;
             el('outCardTag').textContent = el('cardTag').value;
             el('outOfficerTitle').textContent = el('officerTitle').value;
@@ -1722,6 +1760,13 @@
             await downloadCard('backCard', 'id-card-back.png', e.target);
         });
 
+        // show or hide the Valid Upto line on the front card
+        el('showValidUpto').addEventListener('change', e => {
+            el('validUptoRow').style.display = e.target.checked ? '' : 'none';
+            el('frontCard').classList.toggle('no-validity', !e.target.checked);
+        });
+        el('showValidUpto').dispatchEvent(new Event('change'));
+
         el('boldAllToggle').addEventListener('change', e => {
             el('frontCard').classList.toggle('bold-all', e.target.checked);
             el('backCard').classList.toggle('bold-all', e.target.checked);
@@ -1748,6 +1793,7 @@
             el('photoX').value = "0";
             el('photoY').value = "5";
             el('issueDate').value = todayText();
+            el('validUpto').value = "31.08.2029";
             el('empType').value = "PERMANENT";
             el('backBloodGroup').value = "B POSITIVE";
             el('cardTag').value = "IDENTITY CARD";
@@ -1795,6 +1841,7 @@
             el('photoX').value = "0";
             el('photoY').value = "0";
             el('issueDate').value = todayText();
+            el('validUpto').value = "";
             el('empType').value = "";
             el('backBloodGroup').value = "";
             el('cardTag').value = "";
@@ -1854,7 +1901,7 @@
         const CARD_FIELDS = [
             ['holderName', 'Full Name'], ['designation', 'Designation'], ['department', 'Department'],
             ['idNumberTop', 'Top ID Number'], ['idNumberBottom', 'Bottom ID Number'],
-            ['issueDate', 'Date of Issue'], ['empType', 'Emp Type'], ['cardTag', 'Card Tag'],
+            ['issueDate', 'Date of Issue'], ['validUpto', 'Valid Upto'], ['empType', 'Emp Type'], ['cardTag', 'Card Tag'],
             ['backBloodGroup', 'Blood Group'], ['backAddr1', 'Address Line 1'],
             ['backAddr2', 'Address Line 2'], ['backPhone', 'Phone'], ['emergencyPhone', 'Emergency No.'],
             ['officerTitle', 'Signatory Title']
@@ -2005,7 +2052,8 @@
                 if (el('holderName').value.trim()) {
                     children.push(
                         heading('Card Currently on Screen', HeadingLevel.HEADING_1, { pageBreakBefore: true }),
-                        wordTable([2600, 7000], CARD_FIELDS.map(([id, label]) => [label, el(id).value || '-']), false)
+                        wordTable([2600, 7000], CARD_FIELDS.filter(([id]) => id !== 'validUpto' || el('showValidUpto').checked)
+                            .map(([id, label]) => [label, el(id).value || '-']), false)
                     );
                     for (const [cardId, label] of [['frontCard', 'Front'], ['backCard', 'Back']]) {
                         const canvas = await html2canvas(el(cardId), { scale: 3, useCORS: true, backgroundColor: null });
