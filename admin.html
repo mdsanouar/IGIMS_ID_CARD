@@ -1302,12 +1302,21 @@
         ];
 
         let instructions = [...defaultInstructions];
-        let logoDataUrl = null;
+        // the logo is remembered in this browser after one upload
+        const LOGO_KEY = 'idCardLogo';
+        function savedLogo() {
+            try { return localStorage.getItem(LOGO_KEY); } catch (err) { return null; }
+        }
+        let logoDataUrl = savedLogo();
         let photoDataUrl = null;
         let officerSigDataUrl = null;
         let holderSigDataUrl = null;
 
         const el = id => document.getElementById(id);
+
+        // today's date as DD.MM.YYYY
+        const todayText = () => new Date().toLocaleDateString('en-GB').replace(/\//g, '.');
+        el('issueDate').value = todayText();
 
         function renderInstructionsEditor() {
             const container = el('instructionsEditor');
@@ -1456,7 +1465,15 @@
             const file = e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = ev => { logoDataUrl = ev.target.result; renderOutput(); };
+            reader.onload = ev => {
+                logoDataUrl = ev.target.result;
+                renderOutput();
+                try {
+                    localStorage.setItem(LOGO_KEY, logoDataUrl);
+                } catch (err) {
+                    alert('Logo is on the card but could not be saved. Try a smaller image file.');
+                }
+            };
             reader.readAsDataURL(file);
         });
 
@@ -1571,10 +1588,7 @@
                     // QR text belongs to one person; both ID numbers, Date of Issue and Emp Type are kept
                     if (loadedRowId !== row.id) {
                         el('qrContent').value = '';
-                        // a blank or sample issue date becomes today's date
-                        if (['', '31.08.2019'].includes(el('issueDate').value)) {
-                            el('issueDate').value = new Date().toLocaleDateString('en-GB').replace(/\//g, '.');
-                        }
+                        el('issueDate').value = todayText();
                     }
                     loadedRowId = row.id;
                     renderOutput();
@@ -1733,7 +1747,7 @@
             el('idBottomSize').value = "17";
             el('photoX').value = "0";
             el('photoY').value = "5";
-            el('issueDate').value = "01.01.2027";
+            el('issueDate').value = todayText();
             el('empType').value = "PERMANENT";
             el('backBloodGroup').value = "B POSITIVE";
             el('cardTag').value = "IDENTITY CARD";
@@ -1745,7 +1759,7 @@
             el('notTransferable').value = "NOT TRANSFERABLE";
             el('qrContent').value = "";
             instructions = [...defaultInstructions];
-            logoDataUrl = null;
+            logoDataUrl = savedLogo();
             photoDataUrl = null;
             officerSigDataUrl = null;
             holderSigDataUrl = null;
@@ -1780,7 +1794,7 @@
             el('idBottomSize').value = "15";
             el('photoX').value = "0";
             el('photoY').value = "0";
-            el('issueDate').value = "";
+            el('issueDate').value = todayText();
             el('empType').value = "";
             el('backBloodGroup').value = "";
             el('cardTag').value = "";
@@ -1792,7 +1806,7 @@
             el('notTransferable').value = "";
             el('qrContent').value = "";
             instructions = [];
-            logoDataUrl = null;
+            logoDataUrl = savedLogo();
             photoDataUrl = null;
             officerSigDataUrl = null;
             holderSigDataUrl = null;
